@@ -1,0 +1,52 @@
+from django import forms
+
+from .models import Expense
+
+
+class ExpenseForm(forms.ModelForm):
+    class Meta:
+        model = Expense
+        fields = ['title', 'amount', 'category', 'date', 'notes']
+        widgets = {
+            'date': forms.DateInput(attrs={'type': 'date'}),
+            'amount': forms.NumberInput(attrs={'min': '0.01', 'step': '0.01'}),
+            'notes': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def clean_amount(self):
+        amount = self.cleaned_data['amount']
+        if amount <= 0:
+            raise forms.ValidationError('Amount must be greater than zero.')
+        return amount
+
+
+class ExpenseFilterForm(forms.Form):
+    search = forms.CharField(required=False, label='Search')
+    category = forms.ChoiceField(required=False)
+    start_date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={'type': 'date'}),
+        label='From',
+    )
+    end_date = forms.DateField(
+        required=False,
+        widget=forms.DateInput(attrs={'type': 'date'}),
+        label='To',
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        super().__init__(*args, **kwargs)
+        categories = Expense.objects.filter(user=user).values_list(
+            'category', flat=True
+        ).distinct().order_by('category')
+        self.fields['category'].choices = [('', 'All categories')] + [
+            (category, category) for category in categories
+        ]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        start_date = cleaned_data.get('start_date')
+        end_date = cleaned_data.get('end_date')
+        if start_date and end_date and start_date > end_date:
+            self.add_error('end_date', 'End date must be on or after the start date.')
+        return cleaned_data

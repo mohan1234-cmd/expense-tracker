@@ -1,0 +1,31 @@
+{% extends "expenses/base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><p class="eyebrow">OVERVIEW</p><h1>Welcome, {{ user.username }}</h1><p>Your spending at a glance.</p></div>
+    <a class="button" href="{% url 'expense_create' %}">+ Add expense</a>
+</section>
+<section class="stats">
+    <article class="card stat"><span>This month</span><strong>{{ month_total|floatformat:2 }}</strong><small>{{ month_count }} expense{{ month_count|pluralize }}</small></article>
+    <article class="card stat"><span>All-time expenses</span><strong>{{ expense_count }}</strong><small>records in your account</small></article>
+</section>
+<section class="card">
+    <div class="section-heading"><div><p class="eyebrow">THIS MONTH</p><h2>Spending by category</h2></div><a href="{% url 'expense_list' %}">All expenses →</a></div>
+    {% if category_totals %}
+        <div class="category-list">
+            {% for item in category_totals %}
+                <div class="category-row"><span>{{ item.category }}</span><span>{{ item.count }} item{{ item.count|pluralize }}</span><strong>{{ item.total|floatformat:2 }}</strong></div>
+            {% endfor %}
+        </div>
+    {% else %}<p class="empty">No expenses this month yet. Add one to get started.</p>{% endif %}
+</section>
+<section class="card">
+    <div class="section-heading"><h2>Recent expenses</h2><a href="{% url 'expense_list' %}">View all →</a></div>
+    {% if recent_expenses %}
+        <div class="table-wrap"><table><thead><tr><th>Expense</th><th>Category</th><th>Date</th><th class="amount">Amount</th></tr></thead><tbody>
+        {% for expense in recent_expenses %}<tr><td>{{ expense.title }}</td><td><span class="tag">{{ expense.category }}</span></td><td>{{ expense.date|date:"M j, Y" }}</td><td class="amount">{{ expense.amount|floatformat:2 }}</td></tr>{% endfor %}
+        </tbody></table></div>
+    {% else %}<p class="empty">Your expenses will show up here.</p>{% endif %}
+</section>
+{% endblock %}
