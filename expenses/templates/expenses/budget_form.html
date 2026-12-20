@@ -1,0 +1,21 @@
+{% extends "expenses/base.html" %}
+{% load static %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="form-card card">
+    <p class="eyebrow">SPENDING PLAN</p><h1>{{ heading }}</h1>
+    <form method="post" class="expense-form">
+        {% csrf_token %}
+        {% for field in form %}
+            <div class="field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                {% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}
+            </div>
+        {% endfor %}
+        {% for error in form.non_field_errors %}<p class="error">{{ error }}</p>{% endfor %}
+        <div class="form-actions"><button class="button" type="submit">Save budget</button><a class="button button-muted" href="{% url 'budget_list' %}">Cancel</a></div>
+    </form>
+</section>
+{% endblock %}

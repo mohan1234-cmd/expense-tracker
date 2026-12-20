@@ -8,8 +8,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import ExpenseFilterForm, ExpenseForm
-from .models import Expense
+from .forms import BudgetForm, ExpenseFilterForm, ExpenseForm
+from .models import Budget, Expense
+
 
 
 def sign_up(request):
@@ -29,11 +30,27 @@ def dashboard(request):
     today = timezone.localdate()
     expenses = Expense.objects.filter(user=request.user)
     month_expenses = expenses.filter(date__year=today.year, date__month=today.month)
+    budgets = list(Budget.objects.filter(
+        user=request.user,
+        month__year=today.year,
+        month__month=today.month,
+    ))
+    spent_by_category = {
+        item['category']: item['total']
+        for item in month_expenses.values('category').annotate(total=Sum('amount'))
+    }
+    for budget in budgets:
+        budget.spent = spent_by_category.get(budget.category, Decimal('0.00'))
+        budget.remaining = budget.amount - budget.spent
+        budget.percent = min(int(budget.spent / budget.amount * 100), 100)
+        budget.exceeded = budget.spent > budget.amount
+        budget.over_by = budget.spent - budget.amount
     context = {
         'month_total': month_expenses.aggregate(total=Sum('amount'))['total'] or Decimal('0.00'),
         'month_count': month_expenses.count(),
         'expense_count': expenses.count(),
         'recent_expenses': expenses[:5],
+        'budgets': budgets,
         'category_totals': month_expenses.values('category').annotate(
             total=Sum('amount'),
             count=Count('id'),
@@ -91,6 +108,66 @@ def expense_update(request, pk):
         'form': form,
         'heading': 'Edit expense',
     })
+
+
+@login_required
+def budget_list(request):
+    today = timezone.localdate()
+    budgets = list(Budget.objects.filter(user=request.user))
+    spending = {
+        (item['category'], item['date__year'], item['date__month']): item['total']
+        for item in Expense.objects.filter(user=request.user).values(
+            'category', 'date__year', 'date__month'
+        ).annotate(total=Sum('amount'))
+    }
+    for budget in budgets:
+        budget.spent = spending.get(
+            (budget.category, budget.month.year, budget.month.month),
+            Decimal('0.00'),
+        )
+        budget.remaining = budget.amount - budget.spent
+        budget.percent = min(int(budget.spent / budget.amount * 100), 100)
+        budget.exceeded = budget.spent > budget.amount
+        budget.over_by = budget.spent - budget.amount
+    return render(request, 'expenses/budget_list.html', {
+        'budgets': budgets,
+        'today': today,
+    })
+
+
+@login_required
+def budget_create(request):
+    form = BudgetForm(request.POST or None, user=request.user)
+    if request.method == 'POST' and form.is_valid():
+        budget = form.save(commit=False)
+        budget.user = request.user
+        budget.save()
+        return redirect('budget_list')
+    return render(request, 'expenses/budget_form.html', {
+        'form': form,
+        'heading': 'Set a monthly budget',
+    })
+
+
+@login_required
+def budget_update(request, pk):
+    budget = get_object_or_404(Budget, pk=pk, user=request.user)
+    form = BudgetForm(request.POST or None, instance=budget, user=request.user)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return redirect('budget_list')
+    return render(request, 'expenses/budget_form.html', {
+        'form': form,
+        'heading': 'Edit monthly budget',
+    })
+
+
+@login_required
+@require_POST
+def budget_delete(request, pk):
+    budget = get_object_or_404(Budget, pk=pk, user=request.user)
+    budget.delete()
+    return redirect('budget_list')
 
 
 @login_required

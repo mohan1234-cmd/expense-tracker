@@ -5,8 +5,8 @@ from django.utils import timezone
 from datetime import timedelta
 from decimal import Decimal
 
-from .forms import ExpenseForm
-from .models import Expense
+from .forms import BudgetForm, ExpenseForm
+from .models import Budget, Expense
 
 
 class ExpenseSystemTests(TestCase):
@@ -122,3 +122,73 @@ class ExpenseSystemTests(TestCase):
         })
         self.assertRedirects(response, reverse('dashboard'))
         self.assertTrue(get_user_model().objects.filter(username='new-user').exists())
+
+    def test_budget_progress_warns_when_category_spending_exceeds_limit(self):
+        Budget.objects.create(
+            user=self.user,
+            category='Food',
+            amount='30.00',
+            month=timezone.localdate(),
+        )
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('dashboard'))
+        budget = response.context['budgets'][0]
+        self.assertEqual(budget.month.day, 1)
+        self.assertEqual(budget.spent, Decimal('42.50'))
+        self.assertEqual(budget.over_by, Decimal('12.50'))
+        self.assertTrue(budget.exceeded)
+        self.assertContains(response, 'Over budget by 12.50')
+
+    def test_budget_create_and_list_are_private_to_each_user(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse('budget_create'), {
+            'category': 'Food',
+            'amount': '100.00',
+            'month': timezone.localdate().strftime('%Y-%m'),
+        })
+        self.assertRedirects(response, reverse('budget_list'))
+        budget = Budget.objects.get(user=self.user, category='Food')
+        self.assertEqual(budget.month.day, 1)
+
+        Budget.objects.create(
+            user=self.other_user,
+            category='Food',
+            amount='500.00',
+            month=timezone.localdate(),
+        )
+        response = self.client.get(reverse('budget_list'))
+        self.assertEqual(list(response.context['budgets']), [budget])
+
+        self.client.force_login(self.other_user)
+        self.assertEqual(
+            self.client.get(reverse('budget_update', args=[budget.pk])).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(reverse('budget_delete', args=[budget.pk])).status_code,
+            404,
+        )
+
+    def test_budget_rejects_duplicate_category_and_month(self):
+        Budget.objects.create(
+            user=self.user,
+            category='Food',
+            amount='100.00',
+            month=timezone.localdate(),
+        )
+        form = BudgetForm(data={
+            'category': 'food',
+            'amount': '200.00',
+            'month': timezone.localdate().strftime('%Y-%m'),
+        }, user=self.user)
+        self.assertFalse(form.is_valid())
+        self.assertIn('category', form.errors)
+
+    def test_budget_form_rejects_zero_or_negative_amount(self):
+        form = BudgetForm(data={
+            'category': 'Food',
+            'amount': '0',
+            'month': timezone.localdate().strftime('%Y-%m'),
+        }, user=self.user)
+        self.assertFalse(form.is_valid())
+        self.assertIn('amount', form.errors)

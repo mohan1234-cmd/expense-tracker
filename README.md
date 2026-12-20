@@ -7,6 +7,7 @@ A Django expense tracker with user accounts, a monthly dashboard, and private ex
 - Sign up, log in, and log out
 - Add, edit, delete, search, and filter expenses by category and date
 - Dashboard totals and spending grouped by category for the current month
+- Monthly category budgets with progress bars and overspending warnings
 - Expense records are private to the account that created them
 - Django admin for project administration
 

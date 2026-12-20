@@ -1,0 +1,42 @@
+{% extends "expenses/base.html" %}
+{% load static %}
+{% block title %}Budgets{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div><p class="eyebrow">SPENDING PLAN</p><h1>Monthly budgets</h1><p>Set a limit for each category and keep an eye on progress.</p></div>
+    <a class="button" href="{% url 'budget_create' %}">+ Set a budget</a>
+</section>
+{% if budgets %}
+    {% regroup budgets by month|date:"F Y" as budget_months %}
+    {% for month_group in budget_months %}
+        <section class="card">
+            <div class="section-heading"><h2>{{ month_group.grouper }}</h2></div>
+            <div class="budget-list">
+                {% for budget in month_group.list %}
+                    <div class="budget-item">
+                        <div class="budget-heading">
+                            <strong>{{ budget.category }}</strong>
+                            <span>{{ budget.amount|floatformat:2 }}</span>
+                        </div>
+                        <div class="progress-track" role="progressbar" aria-label="{{ budget.category }} budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ budget.percent }}">
+                            <div class="progress-fill{% if budget.exceeded %} progress-over{% endif %}" style="width: {{ budget.percent }}%"></div>
+                        </div>
+                        <small class="{% if budget.exceeded %}budget-warning{% else %}muted{% endif %}">
+                            {{ budget.spent|floatformat:2 }} spent{% if budget.exceeded %}; over by {{ budget.over_by|floatformat:2 }}{% else %}; {{ budget.remaining|floatformat:2 }} left{% endif %}
+                        </small>
+                        <div class="budget-actions">
+                            <a href="{% url 'budget_update' budget.pk %}">Edit</a>
+                            <form method="post" action="{% url 'budget_delete' budget.pk %}" onsubmit="return confirm('Delete this budget?');">
+                                {% csrf_token %}
+                                <button class="link-button danger" type="submit">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </section>
+    {% endfor %}
+{% else %}
+    <section class="card"><p class="empty">You have not set any budgets yet.</p><a class="button" href="{% url 'budget_create' %}">Set your first budget</a></section>
+{% endif %}
+{% endblock %}

@@ -11,6 +11,35 @@
     <article class="card stat"><span>All-time expenses</span><strong>{{ expense_count }}</strong><small>records in your account</small></article>
 </section>
 <section class="card">
+    <div class="section-heading">
+        <div><p class="eyebrow">MONTHLY LIMITS</p><h2>Budget progress</h2></div>
+        <a href="{% url 'budget_list' %}">Manage budgets →</a>
+    </div>
+    {% if budgets %}
+        <div class="budget-list">
+            {% for budget in budgets %}
+                <div class="budget-item">
+                    <div class="budget-heading">
+                        <strong>{{ budget.category }}</strong>
+                        <span>{{ budget.spent|floatformat:2 }} / {{ budget.amount|floatformat:2 }}</span>
+                    </div>
+                    <div class="progress-track" role="progressbar" aria-label="{{ budget.category }} budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ budget.percent }}">
+                        <div class="progress-fill{% if budget.exceeded %} progress-over{% endif %}" style="width: {{ budget.percent }}%"></div>
+                    </div>
+                    {% if budget.exceeded %}
+                        <small class="budget-warning">Over budget by {{ budget.over_by|floatformat:2 }}.</small>
+                    {% else %}
+                        <small class="muted">{{ budget.remaining|floatformat:2 }} remaining</small>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="empty">Set a monthly limit for any category to keep your spending on track.</p>
+        <a class="button button-muted" href="{% url 'budget_create' %}">Set your first budget</a>
+    {% endif %}
+</section>
+<section class="card">
     <div class="section-heading"><div><p class="eyebrow">THIS MONTH</p><h2>Spending by category</h2></div><a href="{% url 'expense_list' %}">All expenses →</a></div>
     {% if category_totals %}
         <div class="category-list">

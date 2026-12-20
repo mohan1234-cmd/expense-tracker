@@ -40,6 +40,16 @@ h2 { margin-bottom: 0; font-size: 19px; }
 .category-list { display: grid; gap: 0; }
 .category-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .category-row span:nth-child(2) { color: var(--muted); font-size: 13px; }
+.budget-list { display: grid; gap: 20px; }
+.budget-item { display: grid; gap: 8px; }
+.budget-heading, .budget-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.budget-heading span { color: var(--muted); font-size: 14px; }
+.progress-track { height: 9px; overflow: hidden; border-radius: 20px; background: #eaf0ec; }
+.progress-fill { height: 100%; border-radius: inherit; background: #35a878; }
+.progress-over { background: #d65a52; }
+.budget-warning { color: #bb3d3d; font-size: 13px; font-weight: 600; }
+.budget-actions { justify-content: flex-start; font-size: 13px; }
+.budget-actions form { display: inline; }
 .empty { margin: 8px 0 2px; color: var(--muted); }
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }

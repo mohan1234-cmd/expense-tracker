@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Expense
+from .models import Budget, Expense
 
 
 class ExpenseForm(forms.ModelForm):
@@ -49,4 +49,45 @@ class ExpenseFilterForm(forms.Form):
         end_date = cleaned_data.get('end_date')
         if start_date and end_date and start_date > end_date:
             self.add_error('end_date', 'End date must be on or after the start date.')
+        return cleaned_data
+
+
+class BudgetForm(forms.ModelForm):
+    class Meta:
+        model = Budget
+        fields = ['category', 'amount', 'month']
+        widgets = {
+            'month': forms.DateInput(
+                format='%Y-%m',
+                attrs={'type': 'month'},
+            ),
+            'amount': forms.NumberInput(attrs={'min': '0.01', 'step': '0.01'}),
+        }
+
+    def __init__(self, *args, user, **kwargs):
+        self.user = user
+        super().__init__(*args, **kwargs)
+        self.fields['month'].input_formats = ['%Y-%m', '%Y-%m-%d']
+
+    def clean_amount(self):
+        amount = self.cleaned_data['amount']
+        if amount <= 0:
+            raise forms.ValidationError('Budget must be greater than zero.')
+        return amount
+
+    def clean(self):
+        cleaned_data = super().clean()
+        category = cleaned_data.get('category')
+        month = cleaned_data.get('month')
+        if category and month:
+            duplicate = Budget.objects.filter(
+                user=self.user,
+                category__iexact=category,
+                month__year=month.year,
+                month__month=month.month,
+            )
+            if self.instance.pk:
+                duplicate = duplicate.exclude(pk=self.instance.pk)
+            if duplicate.exists():
+                self.add_error('category', 'A budget already exists for this category and month.')
         return cleaned_data
