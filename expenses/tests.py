@@ -1,3 +1,6 @@
+import csv
+from io import StringIO
+
 from django.test import TestCase
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -102,6 +105,40 @@ class ExpenseSystemTests(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(response.context['expenses'].values_list('title', flat=True)), ['Bus ticket'])
+
+    def test_expense_csv_export_is_private_and_uses_filters(self):
+        Expense.objects.create(
+            user=self.other_user,
+            title='Private expense',
+            amount='20.00',
+            category='Transport',
+            date=timezone.localdate(),
+        )
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('expense_export'), {'category': 'Food'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/csv; charset=utf-8')
+        self.assertIn('attachment; filename="expenses.csv"', response['Content-Disposition'])
+        rows = list(csv.reader(StringIO(response.content.decode('utf-8'))))
+        self.assertEqual(rows[0], ['Title', 'Amount', 'Category', 'Date', 'Notes'])
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(rows[1][0], 'Groceries')
+
+    def test_expense_csv_export_protects_spreadsheet_formulas(self):
+        Expense.objects.create(
+            user=self.user,
+            title='=HYPERLINK("https://example.com")',
+            amount='1.00',
+            category='Food',
+            date=timezone.localdate(),
+            notes='  @SUM(A1:A2)',
+        )
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('expense_export'))
+        rows = list(csv.reader(StringIO(response.content.decode('utf-8'))))
+        self.assertEqual(rows[1][0], '\'=HYPERLINK("https://example.com")')
+        self.assertEqual(rows[1][4], "'  @SUM(A1:A2)")
 
     def test_expense_amount_must_be_positive(self):
         form = ExpenseForm(data={

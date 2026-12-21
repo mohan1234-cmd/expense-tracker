@@ -1,9 +1,11 @@
+import csv
 from decimal import Decimal
 
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.db.models import Count, Sum
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -59,8 +61,7 @@ def dashboard(request):
     return render(request, 'expenses/dashboard.html', context)
 
 
-@login_required
-def expense_list(request):
+def _filtered_expenses(request):
     form = ExpenseFilterForm(request.GET or None, user=request.user)
     expenses = Expense.objects.filter(user=request.user)
     if form.is_valid():
@@ -76,11 +77,40 @@ def expense_list(request):
             expenses = expenses.filter(date__gte=start_date)
         if end_date:
             expenses = expenses.filter(date__lte=end_date)
+    return form, expenses
+
+
+@login_required
+def expense_list(request):
+    form, expenses = _filtered_expenses(request)
     return render(request, 'expenses/expense_list.html', {
         'expenses': expenses,
         'filter_form': form,
         'total': expenses.aggregate(total=Sum('amount'))['total'] or Decimal('0.00'),
     })
+
+
+@login_required
+def expense_export(request):
+    _, expenses = _filtered_expenses(request)
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="expenses.csv"'
+    writer = csv.writer(response)
+    writer.writerow(['Title', 'Amount', 'Category', 'Date', 'Notes'])
+    for expense in expenses:
+        text_values = [expense.title, expense.category, expense.notes]
+        safe_values = [
+            "'" + value if value.lstrip(' \t\r\n').startswith(('=', '+', '-', '@')) else value
+            for value in text_values
+        ]
+        writer.writerow([
+            safe_values[0],
+            expense.amount,
+            safe_values[1],
+            expense.date.isoformat(),
+            safe_values[2],
+        ])
+    return response
 
 
 @login_required

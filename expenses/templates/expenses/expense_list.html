@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Expenses{% endblock %}
 {% block content %}
-<section class="page-heading"><div><p class="eyebrow">YOUR MONEY</p><h1>Expenses</h1><p>Search and review your spending.</p></div><a class="button" href="{% url 'expense_create' %}">+ Add expense</a></section>
+<section class="page-heading"><div><p class="eyebrow">YOUR MONEY</p><h1>Expenses</h1><p>Search and review your spending.</p></div><div class="form-actions"><a class="button button-muted" href="{% url 'expense_export' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}">Export CSV</a><a class="button" href="{% url 'expense_create' %}">+ Add expense</a></div></section>
 <section class="card">
     <form method="get" class="filter-form">
         {% for field in filter_form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="error">{{ error }}</small>{% endfor %}</div>{% endfor %}
