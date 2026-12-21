@@ -23,6 +23,22 @@ class ExpenseForm(forms.ModelForm):
 class ExpenseFilterForm(forms.Form):
     search = forms.CharField(required=False, label='Search')
     category = forms.ChoiceField(required=False)
+    min_amount = forms.DecimalField(
+        required=False,
+        min_value=0,
+        max_digits=10,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={'min': '0', 'step': '0.01'}),
+        label='Minimum amount',
+    )
+    max_amount = forms.DecimalField(
+        required=False,
+        min_value=0,
+        max_digits=10,
+        decimal_places=2,
+        widget=forms.NumberInput(attrs={'min': '0', 'step': '0.01'}),
+        label='Maximum amount',
+    )
     start_date = forms.DateField(
         required=False,
         widget=forms.DateInput(attrs={'type': 'date'}),
@@ -47,8 +63,12 @@ class ExpenseFilterForm(forms.Form):
         cleaned_data = super().clean()
         start_date = cleaned_data.get('start_date')
         end_date = cleaned_data.get('end_date')
+        min_amount = cleaned_data.get('min_amount')
+        max_amount = cleaned_data.get('max_amount')
         if start_date and end_date and start_date > end_date:
             self.add_error('end_date', 'End date must be on or after the start date.')
+        if min_amount is not None and max_amount is not None and min_amount > max_amount:
+            self.add_error('max_amount', 'Maximum amount must be at least the minimum amount.')
         return cleaned_data
 
 

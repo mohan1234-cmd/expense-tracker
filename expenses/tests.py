@@ -8,7 +8,7 @@ from django.utils import timezone
 from datetime import timedelta
 from decimal import Decimal
 
-from .forms import BudgetForm, ExpenseForm
+from .forms import BudgetForm, ExpenseFilterForm, ExpenseForm
 from .models import Budget, Expense
 
 
@@ -105,6 +105,40 @@ class ExpenseSystemTests(TestCase):
         })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(list(response.context['expenses'].values_list('title', flat=True)), ['Bus ticket'])
+
+    def test_expense_list_filters_by_amount_range(self):
+        Expense.objects.create(
+            user=self.user,
+            title='Coffee',
+            amount='4.50',
+            category='Food',
+            date=timezone.localdate(),
+        )
+        Expense.objects.create(
+            user=self.user,
+            title='Dinner',
+            amount='85.00',
+            category='Food',
+            date=timezone.localdate(),
+        )
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('expense_list'), {
+            'min_amount': '5.00',
+            'max_amount': '50.00',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            list(response.context['expenses'].values_list('title', flat=True)),
+            ['Groceries'],
+        )
+
+    def test_expense_amount_filter_rejects_reversed_range(self):
+        form = ExpenseFilterForm(data={
+            'min_amount': '50.00',
+            'max_amount': '10.00',
+        }, user=self.user)
+        self.assertFalse(form.is_valid())
+        self.assertIn('max_amount', form.errors)
 
     def test_expense_csv_export_is_private_and_uses_filters(self):
         Expense.objects.create(
