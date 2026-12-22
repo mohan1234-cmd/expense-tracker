@@ -8,6 +8,13 @@
 </section>
 <section class="stats">
     <article class="card stat"><span>This month</span><strong>{{ month_total|floatformat:2 }}</strong><small>{{ month_count }} expense{{ month_count|pluralize }}</small></article>
+    <article class="card stat"><span>Last month</span><strong>{{ previous_month_total|floatformat:2 }}</strong>
+        {% if spending_change_percent != None %}
+            {% if spending_change_percent > 0 %}<small class="trend-up">{{ spending_change_percent|floatformat:1 }}% more than last month</small>
+            {% elif spending_change_percent < 0 %}<small class="trend-down">{{ spending_change_percent|floatformat:1|cut:"-" }}% less than last month</small>
+            {% else %}<small>Same as last month</small>{% endif %}
+        {% else %}<small>{% if month_total %}No spending last month{% else %}No spending in either month{% endif %}</small>{% endif %}
+    </article>
     <article class="card stat"><span>All-time expenses</span><strong>{{ expense_count }}</strong><small>records in your account</small></article>
 </section>
 <section class="card">

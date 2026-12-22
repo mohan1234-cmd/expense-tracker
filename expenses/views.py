@@ -1,4 +1,5 @@
 import csv
+from datetime import timedelta
 from decimal import Decimal
 
 from django.contrib.auth import login
@@ -30,8 +31,19 @@ def sign_up(request):
 @login_required
 def dashboard(request):
     today = timezone.localdate()
+    previous_month = today.replace(day=1) - timedelta(days=1)
     expenses = Expense.objects.filter(user=request.user)
     month_expenses = expenses.filter(date__year=today.year, date__month=today.month)
+    previous_month_total = expenses.filter(
+        date__year=previous_month.year,
+        date__month=previous_month.month,
+    ).aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+    month_total = month_expenses.aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+    spending_change_percent = None
+    if previous_month_total:
+        spending_change_percent = (
+            (month_total - previous_month_total) / previous_month_total * 100
+        ).quantize(Decimal('0.1'))
     budgets = list(Budget.objects.filter(
         user=request.user,
         month__year=today.year,
@@ -48,7 +60,9 @@ def dashboard(request):
         budget.exceeded = budget.spent > budget.amount
         budget.over_by = budget.spent - budget.amount
     context = {
-        'month_total': month_expenses.aggregate(total=Sum('amount'))['total'] or Decimal('0.00'),
+        'month_total': month_total,
+        'previous_month_total': previous_month_total,
+        'spending_change_percent': spending_change_percent,
         'month_count': month_expenses.count(),
         'expense_count': expenses.count(),
         'recent_expenses': expenses[:5],

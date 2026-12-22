@@ -34,6 +34,27 @@ class ExpenseSystemTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context['month_total'], Decimal('42.50'))
 
+    def test_dashboard_compares_spending_with_previous_month(self):
+        previous_month = timezone.localdate().replace(day=1) - timedelta(days=1)
+        Expense.objects.create(
+            user=self.user,
+            title='Last month expense',
+            amount='20.00',
+            category='Food',
+            date=previous_month,
+        )
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('dashboard'))
+        self.assertEqual(response.context['previous_month_total'], Decimal('20.00'))
+        self.assertEqual(response.context['spending_change_percent'], Decimal('112.5'))
+        self.assertContains(response, '112.5% more than last month')
+
+    def test_dashboard_handles_no_previous_month_spending(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('dashboard'))
+        self.assertIsNone(response.context['spending_change_percent'])
+        self.assertContains(response, 'No spending last month')
+
     def test_expense_crud_is_limited_to_owner(self):
         self.client.force_login(self.user)
         response = self.client.post(reverse('expense_create'), {
