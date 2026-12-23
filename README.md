@@ -6,6 +6,7 @@ A Django expense tracker with user accounts, a monthly dashboard, and private ex
 
 - Sign up, log in, and log out
 - Add, edit, delete, search, and filter expenses by category and date
+- Sort expenses by date or amount
 - Filter expenses by minimum and maximum amount
 - Export your expenses or filtered results to a spreadsheet-safe CSV file
 - Dashboard totals and spending grouped by category for the current month

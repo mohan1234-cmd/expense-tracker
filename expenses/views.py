@@ -81,6 +81,7 @@ def _filtered_expenses(request):
     if form.is_valid():
         search = form.cleaned_data.get('search')
         category = form.cleaned_data.get('category')
+        sort_by = form.cleaned_data.get('sort_by')
         min_amount = form.cleaned_data.get('min_amount')
         max_amount = form.cleaned_data.get('max_amount')
         start_date = form.cleaned_data.get('start_date')
@@ -89,6 +90,14 @@ def _filtered_expenses(request):
             expenses = expenses.filter(title__icontains=search)
         if category:
             expenses = expenses.filter(category=category)
+        sort_fields = {
+            'newest': ('-date', '-created_at'),
+            'oldest': ('date', 'created_at'),
+            'amount_high': ('-amount', '-date', '-created_at'),
+            'amount_low': ('amount', '-date', '-created_at'),
+        }
+        if sort_by in sort_fields:
+            expenses = expenses.order_by(*sort_fields[sort_by])
         if min_amount is not None:
             expenses = expenses.filter(amount__gte=min_amount)
         if max_amount is not None:

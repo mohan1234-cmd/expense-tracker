@@ -153,6 +153,46 @@ class ExpenseSystemTests(TestCase):
             ['Groceries'],
         )
 
+    def test_expense_list_can_sort_by_amount_and_date(self):
+        yesterday = timezone.localdate() - timedelta(days=1)
+        Expense.objects.create(
+            user=self.user,
+            title='Small old expense',
+            amount='3.00',
+            category='Food',
+            date=yesterday,
+        )
+        Expense.objects.create(
+            user=self.user,
+            title='Large expense',
+            amount='90.00',
+            category='Food',
+            date=timezone.localdate(),
+        )
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse('expense_list'), {'sort_by': 'amount_high'})
+        self.assertEqual(
+            list(response.context['expenses'].values_list('title', flat=True)),
+            ['Large expense', 'Groceries', 'Small old expense'],
+        )
+
+        response = self.client.get(reverse('expense_list'), {'sort_by': 'oldest'})
+        self.assertEqual(
+            list(response.context['expenses'].values_list('title', flat=True)),
+            ['Small old expense', 'Groceries', 'Large expense'],
+        )
+
+    def test_expense_list_ignores_invalid_sort_choice(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('expense_list'), {'sort_by': 'unknown'})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(response.context['filter_form'].is_valid())
+        self.assertEqual(
+            list(response.context['expenses'].values_list('title', flat=True)),
+            ['Groceries'],
+        )
+
     def test_expense_amount_filter_rejects_reversed_range(self):
         form = ExpenseFilterForm(data={
             'min_amount': '50.00',

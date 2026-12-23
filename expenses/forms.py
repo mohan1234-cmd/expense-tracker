@@ -23,6 +23,17 @@ class ExpenseForm(forms.ModelForm):
 class ExpenseFilterForm(forms.Form):
     search = forms.CharField(required=False, label='Search')
     category = forms.ChoiceField(required=False)
+    sort_by = forms.ChoiceField(
+        required=False,
+        label='Sort by',
+        initial='newest',
+        choices=[
+            ('newest', 'Newest first'),
+            ('oldest', 'Oldest first'),
+            ('amount_high', 'Highest amount'),
+            ('amount_low', 'Lowest amount'),
+        ],
+    )
     min_amount = forms.DecimalField(
         required=False,
         min_value=0,
