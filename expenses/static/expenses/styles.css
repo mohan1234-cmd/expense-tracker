@@ -61,6 +61,8 @@ td { padding: 14px 12px; border-top: 1px solid var(--line); }
 .tag { display: inline-block; padding: 3px 9px; border-radius: 20px; background: #edf7f2; color: var(--green-dark); font-size: 12px; font-weight: 600; }
 .row-note { display: block; max-width: 240px; color: var(--muted); }
 .actions { display: flex; justify-content: flex-end; gap: 12px; white-space: nowrap; }
+.pagination { display: flex; justify-content: center; align-items: center; gap: 16px; margin-top: 20px; }
+.pagination span { color: var(--muted); font-size: 13px; }
 .actions form, .inline-form { display: inline; }
 .link-button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 .danger, .error { color: #bb3d3d; }

@@ -193,6 +193,33 @@ class ExpenseSystemTests(TestCase):
             ['Groceries'],
         )
 
+    def test_expense_list_paginates_and_preserves_filters(self):
+        for index in range(25):
+            Expense.objects.create(
+                user=self.user,
+                title=f'Other {index}',
+                amount='2.00',
+                category='Food',
+                date=timezone.localdate(),
+            )
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('expense_list'), {
+            'category': 'Food',
+            'page': '2',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['expenses']), 1)
+        self.assertEqual(response.context['page_obj'].number, 2)
+        self.assertEqual(response.context['query_string'], 'category=Food')
+        self.assertContains(response, 'category=Food&amp;page=1')
+
+    def test_expense_list_invalid_page_falls_back_to_first_page(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('expense_list'), {'page': 'not-a-page'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['page_obj'].number, 1)
+
     def test_expense_amount_filter_rejects_reversed_range(self):
         form = ExpenseFilterForm(data={
             'min_amount': '50.00',

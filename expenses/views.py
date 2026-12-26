@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.db.models import Count, Sum
 from django.http import HttpResponse
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -112,10 +113,16 @@ def _filtered_expenses(request):
 @login_required
 def expense_list(request):
     form, expenses = _filtered_expenses(request)
+    total = expenses.aggregate(total=Sum('amount'))['total'] or Decimal('0.00')
+    page_obj = Paginator(expenses, 25).get_page(request.GET.get('page'))
+    query_params = request.GET.copy()
+    query_params.pop('page', None)
     return render(request, 'expenses/expense_list.html', {
-        'expenses': expenses,
+        'expenses': page_obj.object_list,
+        'page_obj': page_obj,
         'filter_form': form,
-        'total': expenses.aggregate(total=Sum('amount'))['total'] or Decimal('0.00'),
+        'query_string': query_params.urlencode(),
+        'total': total,
     })
 
 
