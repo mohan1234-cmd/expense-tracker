@@ -72,6 +72,9 @@ td { padding: 14px 12px; border-top: 1px solid var(--line); }
 .field input, .field select, .field textarea { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #dce4df; border-radius: 7px; background: white; color: var(--ink); font: inherit; }
 .field textarea { resize: vertical; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: 2px solid #b2dfc9; border-color: var(--green); }
+.auth-card .field input { background: #fbfcfb; }
+.auth-card .field small { color: var(--muted); line-height: 1.4; }
+.auth-card .field small.error { color: #bb3d3d; }
 .expense-form { display: grid; gap: 17px; }
 .form-card { max-width: 620px; margin: 0 auto; padding: 30px; }
 .form-card h1 { margin-bottom: 22px; }

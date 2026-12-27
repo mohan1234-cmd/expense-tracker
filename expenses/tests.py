@@ -281,6 +281,13 @@ class ExpenseSystemTests(TestCase):
         })
         self.assertRedirects(response, reverse('dashboard'))
         self.assertTrue(get_user_model().objects.filter(username='new-user').exists())
+        self.assertIn('_auth_user_id', self.client.session)
+
+    def test_signup_form_has_accessible_labels_and_placeholders(self):
+        response = self.client.get(reverse('signup'))
+        self.assertContains(response, 'Choose a unique username')
+        self.assertContains(response, 'Create a strong password')
+        self.assertContains(response, 'Repeat your password')
 
     def test_budget_progress_warns_when_category_spending_exceeds_limit(self):
         Budget.objects.create(

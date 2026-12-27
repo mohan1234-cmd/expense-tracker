@@ -1,6 +1,37 @@
 from django import forms
+from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
 
 from .models import Budget, Expense
+
+
+class SignUpForm(UserCreationForm):
+    class Meta(UserCreationForm.Meta):
+        model = User
+        fields = ('username', 'password1', 'password2')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['username'].label = 'Username'
+        self.fields['username'].help_text = 'Choose a unique username for your account.'
+        self.fields['username'].widget.attrs.update({
+            'autocomplete': 'username',
+            'placeholder': 'e.g. ahmed123',
+        })
+        self.fields['password1'].label = 'Password'
+        self.fields['password1'].help_text = (
+            'Use at least 8 characters and avoid a common password.'
+        )
+        self.fields['password1'].widget.attrs.update({
+            'autocomplete': 'new-password',
+            'placeholder': 'Create a strong password',
+        })
+        self.fields['password2'].label = 'Confirm password'
+        self.fields['password2'].help_text = 'Enter the same password again.'
+        self.fields['password2'].widget.attrs.update({
+            'autocomplete': 'new-password',
+            'placeholder': 'Repeat your password',
+        })
 
 
 class ExpenseForm(forms.ModelForm):
